@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>地铁功能查询</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #f4f4f4;
+            --container-bg: #fff;
+            --text-color: #333;
+            --text-secondary: #555;
+            --text-tertiary: #666;
+            --border-color: #ddd;
+            --primary-color: #165DFF;
+            --primary-light: #e8f3ff;
+            --success-color: #2EBD5C;
+            --success-light: rgba(46, 189, 92, 0.1);
+            --error-color: #f53f3f;
+            --history-bg: #f9f9f9;
+            --transition: all 0.3s ease;
+        }
+
+        .dark-mode {
+            --bg-color: #1a1a1a;
+            --container-bg: #2d2d2d;
+            --text-color: #f0f0f0;
+            --text-secondary: #ccc;
+            --text-tertiary: #aaa;
+            --border-color: #555;
+            --primary-light: #1a365d;
+            --history-bg: #3a3a3a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 20px 0;
+            padding: 0 15px;
+            transition: var(--transition);
+        }
+
+        .container {
+            background-color: var(--container-bg);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 600px;
+            transition: var(--transition);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: var(--text-color);
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 20px;
+            cursor: pointer;
+            width: auto;
+            padding: 5px;
+            transition: var(--transition);
+        }
+
+        .theme-toggle:hover {
+            color: var(--primary-color);
+            background: none;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-size: 16px;
+        }
+
+        .input-group {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+            background-color: var(--container-bg);
+            color: var(--text-color);
+            transition: var(--transition);
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(22, 93, 255, 0.1);
+        }
+
+        .favorite-btn {
+            position: absolute;
+            right: 15px;
+            background: none;
+            border: none;
+            color: var(--text-tertiary);
+            cursor: pointer;
+            width: auto;
+            padding: 5px;
+            transition: var(--transition);
+        }
+
+        .favorite-btn:hover, .favorite-btn.active {
+            color: #ff4d6d;
+            background: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        button:hover {
+            background-color: #0E42D2;
+        }
+
+        .hint {
+            color: var(--text-tertiary);
+            font-size: 14px;
+            margin-top: 8px;
+        }
+
+        #aiStrategyForm {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .autocomplete-container {
+            position: relative;
+        }
+
+        .autocomplete-list {
+            position: absolute;
+            border: 1px solid var(--border-color);
+            border-top: none;
+            z-index: 100;
+            width: 100%;
+            max-height: 200px;
+            overflow-y: auto;
+            background-color: var(--container-bg);
+            border-radius: 0 0 6px 6px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .autocomplete-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .autocomplete-item:hover {
+            background-color: var(--primary-light);
+            color: var(--primary-color);
+        }
+
+        .autocomplete-highlight {
+            font-weight: bold;
+        }
+
+        .favorites-section {
+            margin-bottom: 30px;
+        }
+
+        .favorites-header {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        .favorites-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .favorite-item {
+            padding: 8px 15px;
+            background-color: var(--history-bg);
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid transparent;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .favorite-item:hover {
+            background-color: var(--primary-light);
+            color: var(--primary-color);
+        }
+
+        .favorite-remove {
+            margin-left: 5px;
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .favorite-remove:hover {
+            opacity: 1;
+        }
+
+        .history-section {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .history-title {
+            color: var(--text-color);
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .clear-history {
+            color: var(--primary-color);
+            background: none;
+            border: none;
+            padding: 5px 10px;
+            font-size: 14px;
+            cursor: pointer;
+            width: auto;
+            transition: var(--transition);
+        }
+
+        .clear-history:hover {
+            color: #0E42D2;
+            background: none;
+        }
+
+        .history-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .history-item {
+            padding: 12px 15px;
+            border-radius: 6px;
+            background-color: var(--history-bg);
+            margin-bottom: 10px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid transparent;
+        }
+
+        .history-item:hover {
+            background-color: var(--primary-light);
+            border-color: var(--primary-color);
+            transform: translateX(3px);
+        }
+
+        .history-item.active {
+            background-color: var(--primary-light);
+            border-color: var(--primary-color);
+        }
+
+        .history-content {
+            flex: 1;
+        }
+
+        .history-main {
+            display: flex;
+            align-items: center;
+        }
+
+        .history-text {
+            color: var(--text-color);
+        }
+
+        .history-type {
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            margin-left: 8px;
+        }
+
+        .type-path {
+            background-color: rgba(22, 93, 255, 0.1);
+            color: var(--primary-color);
+        }
+
+        .type-strategy {
+            background-color: var(--success-light);
+            color: var(--success-color);
+        }
+
+        .history-time {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            margin-top: 5px;
+        }
+
+        .history-action {
+            color: var(--text-tertiary);
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .history-item:hover .history-action {
+            opacity: 1;
+        }
+
+        .no-history {
+            color: var(--text-tertiary);
+            text-align: center;
+            padding: 20px;
+            font-size: 14px;
+            border: 1px dashed var(--border-color);
+            border-radius: 6px;
+        }
+
+        @keyframes highlight {
+            0% { box-shadow: 0 0 0 0 rgba(22, 93, 255, 0.3); }
+            70% { box-shadow: 0 0 0 8px rgba(22, 93, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(22, 93, 255, 0); }
+        }
+
+        .input-highlight {
+            animation: highlight 0.8s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .favorite-item {
+                font-size: 12px;
+                padding: 4px 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>地铁功能查询</h1>
+            <button class="theme-toggle" id="themeToggle" title="切换夜间模式">
+                <i class="fas fa-moon"></i>
+            </button>
+        </header>
+
+        <!-- 常用站点收藏 -->
+        <div class="favorites-section">
+            <div class="favorites-header">常用站点</div>
+            <div class="favorites-list" id="favoritesList">
+                <div class="no-favorites" style="color: var(--text-tertiary); font-size: 14px;">
+                    点击输入框旁的星标收藏常用站点
+                </div>
+            </div>
+        </div>
+
+        <!-- 最短路径查询 -->
+        <form id="shortestPathForm" method="get" action="/cgi-bin/subway_shortest_path.cgi">
+            <div class="form-group autocomplete-container">
+                <label for="startStation">起点站：</label>
+                <div class="input-group">
+                    <input type="text" id="startStation" name="start" placeholder="例如：福田" required>
+                    <button type="button" class="favorite-btn" data-for="startStation" title="收藏站点">
+                        <i class="far fa-star"></i>
+                    </button>
+                </div>
+                <div id="startAutocomplete" class="autocomplete-list"></div>
+                <div class="hint">输入站点名称，支持模糊匹配</div>
+            </div>
+
+            <div class="form-group autocomplete-container">
+                <label for="endStation">终点站：</label>
+                <div class="input-group">
+                    <input type="text" id="endStation" name="end" placeholder="例如：沙井" required>
+                    <button type="button" class="favorite-btn" data-for="endStation" title="收藏站点">
+                        <i class="far fa-star"></i>
+                    </button>
+                </div>
+                <div id="endAutocomplete" class="autocomplete-list"></div>
+            </div>
+
+            <button type="submit">查询最短路径</button>
+        </form>
+
+        <!-- AI攻略查询 -->
+        <form id="aiStrategyForm" method="get" action="/cgi-bin/subway_ai_strategy.cgi">
+            <div class="form-group autocomplete-container">
+                <label for="aiStation">攻略站点：</label>
+                <div class="input-group">
+                    <input type="text" id="aiStation" name="station" placeholder="例如：深圳北站" required>
+                    <button type="button" class="favorite-btn" data-for="aiStation" title="收藏站点">
+                        <i class="far fa-star"></i>
+                    </button>
+                </div>
+                <div id="aiAutocomplete" class="autocomplete-list"></div>
+                <div class="hint">支持查询站点周边景点、设施信息</div>
+            </div>
+
+            <button type="submit">获取AI攻略</button>
+        </form>
+
+        <!-- 历史查询记录 -->
+        <div class="history-section">
+            <div class="history-header">
+                <h2 class="history-title">历史查询记录</h2>
+                <button class="clear-history" id="clearHistory">清除记录</button>
+            </div>
+            <ul class="history-list" id="historyList">
+                <li class="no-history">暂无查询记录</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const HISTORY_KEY = 'subway_query_history';
+        const FAVORITES_KEY = 'subway_favorites';
+        const THEME_KEY = 'subway_theme_preference';
+        const MAX_HISTORY_COUNT = 10;
+
+        // 站点数据（用于自动补全）
+        const stations = [
+            "福田", "福田口岸", "少年宫", "市民中心", "会展中心",
+            "购物公园", "香蜜湖", "车公庙", "竹子林", "侨城东",
+            "华侨城", "世界之窗", "白石洲", "高新园", "深大",
+            "桃园", "大新", "鲤鱼门", "前海湾", "新安",
+            "宝安中心", "宝体", "坪洲", "西乡", "固戍",
+            "后瑞", "机场东", "深圳北站", "龙华站", "清湖",
+            "沙井站", "松岗站", "红山站", "上梅林", "下梅林",
+            "莲花村", "华新", "通新岭", "科学馆", "罗湖站"
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            setupAutocomplete('startStation', 'startAutocomplete');
+            setupAutocomplete('endStation', 'endAutocomplete');
+            setupAutocomplete('aiStation', 'aiAutocomplete');
+            setupFavoriteButtons();
+            renderFavorites();
+            document.getElementById('shortestPathForm').addEventListener('submit', savePathHistory);
+            document.getElementById('aiStrategyForm').addEventListener('submit', saveStrategyHistory);
+            document.getElementById('clearHistory').addEventListener('click', clearHistory);
+            loadHistory();
+        });
+
+        // 主题切换
+        function initTheme() {
+            const themeToggle = document.getElementById('themeToggle');
+            const savedTheme = localStorage.getItem(THEME_KEY);
+
+            if (savedTheme === 'dark' ||
+                (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.body.classList.add('dark-mode');
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+            }
+
+            themeToggle.addEventListener('click', () => {
+                const isDark = document.body.classList.toggle('dark-mode');
+                themeToggle.innerHTML = isDark ?
+                    '<i class="fas fa-sun"></i>' :
+                    '<i class="fas fa-moon"></i>';
+                localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            });
+        }
+
+        // 自动补全
+        function setupAutocomplete(inputId, autocompleteId) {
+            const input = document.getElementById(inputId);
+            const autocomplete = document.getElementById(autocompleteId);
+
+            input.addEventListener('input', () => {
+                const keyword = input.value.trim();
+                autocomplete.innerHTML = '';
+                if (keyword.length < 1) return;
+
+                const matches = findMatchingStations(keyword);
+                if (matches.length > 0) {
+                    matches.forEach(station => {
+                        const item = document.createElement('div');
+                        item.className = 'autocomplete-item fade-in';
+                        const highlightedText = station.replace(
+                            new RegExp(keyword, 'gi'),
+                            match => `<span class="autocomplete-highlight">${match}</span>`
+                        );
+                        item.innerHTML = highlightedText;
+
+                        item.addEventListener('click', () => {
+                            input.value = station;
+                            autocomplete.innerHTML = '';
+                            updateFavoriteButtonState(inputId);
+                        });
+                        autocomplete.appendChild(item);
+                    });
+                }
+            });
+
+            input.addEventListener('blur', () => {
+                setTimeout(() => { autocomplete.innerHTML = ''; }, 200);
+            });
+
+            input.addEventListener('focus', () => {
+                if (input.value.trim().length > 0) {
+                    input.dispatchEvent(new Event('input'));
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!input.contains(e.target) && !autocomplete.contains(e.target)) {
+                    autocomplete.innerHTML = '';
+                }
+            });
+        }
+
+        function findMatchingStations(keyword) {
+            const lowerKeyword = keyword.toLowerCase();
+            return stations.filter(station =>
+                station.toLowerCase().includes(lowerKeyword)
+            );
+        }
+
+        // 收藏功能
+        function setupFavoriteButtons() {
+            document.querySelectorAll('.favorite-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const inputId = btn.getAttribute('data-for');
+                    const input = document.getElementById(inputId);
+                    const station = input.value.trim();
+                    if (station) toggleFavorite(station, btn);
+                });
+            });
+
+            ['startStation', 'endStation', 'aiStation'].forEach(id => {
+                document.getElementById(id).addEventListener('input', () => {
+                    updateFavoriteButtonState(id);
+                });
+            });
+        }
+
+        function toggleFavorite(station, btnElement) {
+            let favorites = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
+            const index = favorites.indexOf(station);
+
+            if (index === -1) {
+                favorites.push(station);
+                if (btnElement) {
+                    btnElement.innerHTML = '<i class="fas fa-star"></i>';
+                    btnElement.classList.add('active');
+                }
+                showToast(`已收藏 ${station}`);
+            } else {
+                favorites.splice(index, 1);
+                if (btnElement) {
+                    btnElement.innerHTML = '<i class="far fa-star"></i>';
+                    btnElement.classList.remove('active');
+                }
+                showToast(`已取消收藏 ${station}`);
+            }
+
+            localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+            renderFavorites();
+        }
+
+        function updateFavoriteButtonState(inputId) {
+            const input = document.getElementById(inputId);
+            const btn = document.querySelector(`.favorite-btn[data-for="${inputId}"]`);
+            const station = input.value.trim();
+            if (!station || !btn) return;
+
+            const favorites = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
+            if (favorites.includes(station)) {
+                btn.innerHTML = '<i class="fas fa-star"></i>';
+                btn.classList.add('active');
+            } else {
+                btn.innerHTML = '<i class="far fa-star"></i>';
+                btn.classList.remove('active');
+            }
+        }
+
+        function renderFavorites() {
+            const favoritesList = document.getElementById('favoritesList');
+            const favorites = JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
+
+            if (favorites.length === 0) {
+                favoritesList.innerHTML = '<div class="no-favorites" style="color: var(--text-tertiary); font-size: 14px;">点击输入框旁的星标收藏常用站点</div>';
+                return;
+            }
+
+            favoritesList.innerHTML = '';
+            favorites.forEach(station => {
+                const item = document.createElement('div');
+                item.className = 'favorite-item';
+                item.innerHTML = `
+                    ${station}
+                    <span class="favorite-remove" data-station="${station}">
+                        <i class="fas fa-times"></i>
+                    </span>
+                `;
+
+                item.addEventListener('click', (e) => {
+                    if (!e.target.closest('.favorite-remove')) {
+                        const activeInput = document.activeElement.id;
+                        if (['startStation', 'endStation', 'aiStation'].includes(activeInput)) {
+                            document.getElementById(activeInput).value = station;
+                            updateFavoriteButtonState(activeInput);
+                        } else {
+                            const firstEmptyInput = ['startStation', 'endStation', 'aiStation']
+                                .find(id => document.getElementById(id).value.trim() === '');
+                            if (firstEmptyInput) {
+                                document.getElementById(firstEmptyInput).value = station;
+                                updateFavoriteButtonState(firstEmptyInput);
+                            } else {
+                                document.getElementById('startStation').value = station;
+                                updateFavoriteButtonState('startStation');
+                            }
+                        }
+                    }
+                });
+
+                item.querySelector('.favorite-remove').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleFavorite(station);
+                });
+
+                favoritesList.appendChild(item);
+            });
+        }
+
+        // 历史记录
+        function savePathHistory() {
+            const start = document.getElementById('startStation').value.trim();
+            const end = document.getElementById('endStation').value.trim();
+            if (start && end && start !== end) {
+                addHistory({
+                    type: 'path',
+                    content: `${start} → ${end}`,
+                    start, end,
+                    time: new Date().toLocaleString()
+                });
+            }
+        }
+
+        function saveStrategyHistory() {
+            const station = document.getElementById('aiStation').value.trim();
+            if (station) {
+                addHistory({
+                    type: 'strategy',
+                    content: station,
+                    station,
+                    time: new Date().toLocaleString()
+                });
+            }
+        }
+
+        function addHistory(history) {
+            let historyList = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            historyList = historyList.filter(item => {
+                if (item.type === 'path') {
+                    return !(item.start === history.start && item.end === history.end);
+                } else {
+                    return !(item.station === history.station);
+                }
+            });
+
+            historyList.unshift(history);
+            if (historyList.length > MAX_HISTORY_COUNT) {
+                historyList = historyList.slice(0, MAX_HISTORY_COUNT);
+            }
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(historyList));
+            loadHistory();
+        }
+
+        function loadHistory() {
+            const historyList = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            const historyListEl = document.getElementById('historyList');
+            historyListEl.innerHTML = '';
+
+            if (historyList.length === 0) {
+                historyListEl.innerHTML = '<li class="no-history">暂无查询记录</li>';
+                return;
+            }
+
+            historyList.forEach(history => {
+                const li = document.createElement('li');
+                li.className = 'history-item';
+
+                const typeClass = history.type === 'path' ? 'type-path' : 'type-strategy';
+                const typeText = history.type === 'path' ? '路径' : '攻略';
+
+                li.innerHTML = `
+                    <div class="history-content">
+                        <div class="history-main">
+                            <span class="history-text">${history.content}</span>
+                            <span class="history-type ${typeClass}">${typeText}</span>
+                        </div>
+                        <div class="history-time">${history.time}</div>
+                    </div>
+                    <span class="history-action">→</span>
+                `;
+
+                li.addEventListener('click', () => {
+                    document.querySelectorAll('.history-item').forEach(item => {
+                        item.classList.remove('active');
+                    });
+                    li.classList.add('active');
+
+                    if (history.type === 'path') {
+                        const startInput = document.getElementById('startStation');
+                        const endInput = document.getElementById('endStation');
+                        startInput.value = history.start;
+                        endInput.value = history.end;
+                        startInput.classList.add('input-highlight');
+                        endInput.classList.add('input-highlight');
+                        setTimeout(() => {
+                            document.getElementById('shortestPathForm').submit();
+                        }, 300);
+                    } else {
+                        const stationInput = document.getElementById('aiStation');
+                        stationInput.value = history.station;
+                        stationInput.classList.add('input-highlight');
+                        setTimeout(() => {
+                            document.getElementById('aiStrategyForm').submit();
+                        }, 300);
+                    }
+                });
+
+                historyListEl.appendChild(li);
+            });
+        }
+
+        function clearHistory() {
+            if (confirm('确定要清除所有查询记录吗？')) {
+                localStorage.removeItem(HISTORY_KEY);
+                loadHistory();
+                showToast('历史记录已清除');
+            }
+        }
+
+        function showToast(message) {
+            let toast = document.querySelector('.toast-notification');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.className = 'toast-notification';
+                toast.style.cssText =
+                    'position:fixed; bottom:20px; left:50%; transform:translateX(-50%);' +
+                    'padding:8px 16px; background-color:rgba(0,0,0,0.7); color:white;' +
+                    'border-radius:4px; z-index:1000; transition:opacity 0.3s ease;';
+                document.body.appendChild(toast);
+            }
+            toast.textContent = message;
+            toast.style.opacity = '1';
+            setTimeout(() => { toast.style.opacity = '0'; }, 2000);
+        }
+    </script>
+</body>
+</html>
